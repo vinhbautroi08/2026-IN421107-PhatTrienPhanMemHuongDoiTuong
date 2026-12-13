@@ -82,6 +82,28 @@ builder.Services.AddScoped<CheckInService>();
 //   - TokenValidationParameters: kiểm tra Issuer, Audience, Lifetime, chữ ký (SymmetricSecurityKey từ `secret`)
 //   - ClockSkew = TimeSpan.Zero; NameClaimType = "sub"; RoleClaimType = "role"
 // TODO 3.11: builder.Services.AddAuthorization(Policies.Configure);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opts =>
+    {
+        opts.MapInboundClaims = false;   // giữ tên claim ngắn: sub, email, role
+        opts.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = jwt["Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+            ClockSkew = TimeSpan.Zero,    // hết hạn là 401 ngay
+            NameClaimType = "sub",
+            RoleClaimType = "role"        // để IsInRole đọc đúng claim "role"
+        };
+    });
+builder.Services.AddAuthorization(Policies.Configure);
+
+
+
 
 // TODO 5.1: CORS — AddCors với policy tên "EduHubWeb": chỉ cho origin trong Cors:AllowedOrigins,
 //           method GET/POST/DELETE, header Authorization và Content-Type (KHÔNG dùng AllowAnyOrigin)
