@@ -11,7 +11,7 @@ public record RegisterForEventCommand(Guid MemberId, Guid EventId);
 public class RegisterForEventCommandHandler(IEventRepository events, IRegistrationRepository registrations,
     IUnitOfWork uow, ILogger<RegisterForEventCommandHandler> logger)
 {
-    public Task<RegistrationDto> HandleAsync(RegisterForEventCommand command, CancellationToken ct = default)
+    public async Task<RegistrationDto> HandleAsync(RegisterForEventCommand command, CancellationToken ct = default)
     {
         // TODO [Nhiệm vụ 4] Kiểm tra theo thứ tự, mỗi lỗi ném đúng loại exception:
         //  1. Sự kiện không tồn tại      -> NotFoundException   (404)
@@ -19,6 +19,28 @@ public class RegisterForEventCommandHandler(IEventRepository events, IRegistrati
         //  3. Đã đăng ký sự kiện này     -> ConflictException   (409)
         //  4. Sự kiện đầy (ev.IsFull)    -> BusinessRuleException("Sự kiện đã đạt giới hạn.") (400) + logger.LogWarning
         //  Hợp lệ: Registration.Create, registrations.Add, uow.SaveChangesAsync (một lần), LogInformation, trả DTO.
-        throw new NotImplementedException();
+        var ev = await events.GetByIdAsync(command.EventId, ct)
+                ?? throw new NotFoundException("Sự kiện không tồn tại.");
+
+        if (!await registrations.MemberExistsAsync(command.MemberId, ct))
+            throw new NotFoundException("Thành viên không tồn tại.");
+
+        if (await registrations.ExistsAsync(command.MemberId, command.EventId, ct))
+            throw new ConflictException("Thành viên đã đăng ký sự kiện này.");
+
+        var count = await registrations.CountActiveByEventIdAsync(command.EventId, ct);
+        if (ev.IsFull(count))
+        {
+            logger.LogWarning("Sự kiện {EventId} đã đầy ({Count}/{Capacity}), từ chối thành viên {MemberId}",
+                ev.Id, count, ev.Capacity, command.MemberId);
+            throw new BusinessRuleException("Sự kiện đã đạt giới hạn.");
+        }
+
+        var registration = Registration.Create(command.MemberId, command.EventId);
+        registrations.Add(registration);
+        await uow.SaveChangesAsync(ct);                       // một lần duy nhất
+
+        logger.LogInformation("Thành viên {MemberId} đăng ký sự kiện {EventId}", command.MemberId, command.EventId);
+        return registration.ToDto();
     }
 }
