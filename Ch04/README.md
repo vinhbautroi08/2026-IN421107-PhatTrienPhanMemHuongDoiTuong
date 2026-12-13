@@ -31,8 +31,12 @@ Cài công cụ nếu chưa có: `dotnet tool install --global dotnet-ef`.
 ## Ghi chú thiết kế cần bạn trả lời trong README của repo nộp bài
 
 1. Vì sao dự án này có `IEventRepository` nhưng không tạo `IMemberRepository` hay generic `IRepository<T>`?
+    Event, Club, Registration là các aggregate có truy vấn riêng (lọc, phân trang, luật nghiệp vụ) và cần mock bằng Moq.
+    Member chỉ cần kiểm tra tồn tại, việc đó đã nằm trong IRegistrationRepository.MemberExistsAsync.
+    IRepository<T> chung chung chỉ bọc lại DbSet<T>, thêm lớp mà không thêm giá trị (Bảng 4.4).
 2. `IUnitOfWork` có cần thiết không khi `DbContext` đã là Unit of Work? Nêu một lý do giữ và một lý do bỏ.
-
+    Lý do giữ: lớp Application không phải tham chiếu EF Core, và test bằng Moq dễ hơn.
+    Lý do bỏ: EfUnitOfWork chỉ chuyển tiếp một dòng, nhóm nhỏ có thể chấp nhận dùng DbContext trực tiếp.
 ## Quy trình nộp bài
 
 Làm trên nhánh `feature/ch04-<mssv>`, mỗi tính năng một commit theo Conventional Commits (ví dụ `feat(db): add EF Core mappings and Init migration`), rồi mở Pull Request về `main`, mô tả đủ what, why, how to test.
