@@ -23,7 +23,18 @@ public class AccountRepository(UserManager<AppUser> users) : IAccountRepository
         // TODO 3.2: users.CreateAsync(user, password) — Identity kiểm tra độ mạnh mật khẩu + trùng email,
         //           và gọi hasher Argon2id để băm. Thất bại => RegisterResult(null, danh sách lỗi)
         // TODO 3.3: users.AddToRoleAsync(user, Roles.Member); trả RegisterResult(account, [])
-        throw new NotImplementedException();
+        var user = new AppUser
+        {
+            UserName = email.Trim().ToLowerInvariant(),
+            Email = email.Trim().ToLowerInvariant(),
+            DisplayName = displayName.Trim()
+        };
+        var created = await users.CreateAsync(user, password);   // Identity kiểm tra độ mạnh + trùng email, băm Argon2id
+        if (!created.Succeeded)
+            return new RegisterResult(null, created.Errors.Select(e => e.Description).ToList());
+
+        await users.AddToRoleAsync(user, Roles.Member);
+        return new RegisterResult(await ToAccountAsync(user), []);
     }
 
     private async Task<Account?> ToAccountAsync(AppUser? user)
