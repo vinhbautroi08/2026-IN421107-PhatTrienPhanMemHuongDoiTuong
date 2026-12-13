@@ -38,6 +38,21 @@ public class CheckInService(IQrTokenService qr, ICheckInRepository repo, TimePro
         // TODO 4.9: tìm đăng ký của member; không có hoặc đã Cancelled => NotRegistered
         // TODO 4.10: đã check-in rồi => AlreadyCheckedIn
         // TODO 4.11: tạo CheckIn.CreateForRegistration(reg.Id), gọi Verify(clock.GetUtcNow().UtcDateTime), lưu, trả Success
-        throw new NotImplementedException();
+        if (!await repo.EventExistsAsync(eventId, ct))                                       // 4.7
+            return new(CheckInOutcome.EventNotFound);
+
+        var check = qr.Validate(qrPayload, out var payloadEventId);                          // 4.8
+        if (check == QrValidation.Expired) return new(CheckInOutcome.ExpiredQr);
+        if (check != QrValidation.Valid || payloadEventId != eventId) return new(CheckInOutcome.InvalidQr);
+
+        var reg = await repo.FindRegistrationAsync(memberId, eventId, ct);                   // 4.9
+        if (reg is null || reg.Status == "Cancelled") return new(CheckInOutcome.NotRegistered);
+
+        if (await repo.CheckInExistsAsync(reg.Id, ct)) return new(CheckInOutcome.AlreadyCheckedIn);   // 4.10
+
+        var checkIn = CheckIn.CreateForRegistration(reg.Id);                                 // 4.11
+        checkIn.Verify(clock.GetUtcNow().UtcDateTime);
+        await repo.AddAsync(checkIn, ct);
+        return new(CheckInOutcome.Success, checkIn.CheckedInAt);
     }
 }
