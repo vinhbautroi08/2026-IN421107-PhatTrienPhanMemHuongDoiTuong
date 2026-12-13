@@ -32,45 +32,70 @@ public class ClubsController : ControllerBase
     /// <summary>Lấy danh sách câu lạc bộ.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<Club>), StatusCodes.Status200OK)]
-    public Task<IActionResult> GetAll(CancellationToken ct)
+    public async Task<IActionResult> GetAll(CancellationToken ct)
     {
         // TODO 8a: gọi _getClubsHandler.HandleAsync(new GetClubsQuery(), ct)
         // TODO 8b: trả Ok(clubs) → 200
-        throw new NotImplementedException();
+        var clubs = await _getClubsHandler.HandleAsync(new GetClubsQuery(), ct);
+        return Ok(clubs);
     }
 
     /// <summary>Lấy một câu lạc bộ theo Id.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(Club), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> GetById(Guid id, CancellationToken ct)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         // TODO 8c: gọi _getClubByIdHandler.HandleAsync(new GetClubByIdQuery(id), ct)
         // TODO 8d: không có club → NotFound() (404); có → Ok(club) (200)
-        throw new NotImplementedException();
+        var club = await _getClubByIdHandler.HandleAsync(new GetClubByIdQuery(id), ct);
+        return club is null ? NotFound() : Ok(club);
     }
 
     /// <summary>Tạo câu lạc bộ mới.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(Club), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public Task<IActionResult> Create([FromBody] CreateClubRequest request, CancellationToken ct)
+    public async Task<IActionResult> Create([FromBody] CreateClubRequest request, CancellationToken ct)
     {
         // TODO 8e: đổi request thành CreateClubCommand, gọi _createClubHandler.HandleAsync(command, ct)
         // TODO 8f: thành công → CreatedAtAction(nameof(GetById), new { id = club.Id }, club) (201 + Location)
         // TODO 8g: bắt ArgumentException → BadRequest(new { message = ex.Message }) (400)
-        throw new NotImplementedException();
+        try
+        {
+            // 8e: đổi request thành command
+            var command = new CreateClubCommand(request.Name, request.Description);
+            var club = await _createClubHandler.HandleAsync(command, ct);
+
+            // 8f: 201 Created + header Location
+            return CreatedAtAction(nameof(GetById), new { id = club.Id }, club);
+        }
+        catch (ArgumentException ex)
+        {
+            // 8g: dữ liệu sai → 400
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Xoá một câu lạc bộ.</summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         // TODO 8h: gọi _deleteClubHandler.HandleAsync(new DeleteClubCommand(id), ct) → NoContent() (204)
         // TODO 8i: bắt KeyNotFoundException → NotFound() (404)
-        throw new NotImplementedException();
+        try
+        {
+            // 8h: xoá được → 204
+            await _deleteClubHandler.HandleAsync(new DeleteClubCommand(id), ct);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            // 8i: không có CLB → 404
+            return NotFound();
+        }
     }
 }
 

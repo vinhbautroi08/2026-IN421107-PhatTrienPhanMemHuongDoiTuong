@@ -9,11 +9,23 @@ var builder = WebApplication.CreateBuilder(args);
 // TODO 6b: đăng ký IMemberRepository → InMemoryMemberRepository (AddScoped)
 // TODO 6c: đăng ký 4 handler: GetClubsQueryHandler, GetClubByIdQueryHandler,
 //          CreateClubCommandHandler, DeleteClubCommandHandler (AddScoped)
+// Scoped = mỗi request một instance. Kho in-memory dùng danh sách static nên dữ liệu vẫn giữ giữa các request.
+builder.Services.AddScoped<IClubRepository, InMemoryClubRepository>();
+builder.Services.AddScoped<IMemberRepository, InMemoryMemberRepository>();
+
+builder.Services.AddScoped<GetClubsQueryHandler>();
+builder.Services.AddScoped<GetClubByIdQueryHandler>();
+builder.Services.AddScoped<CreateClubCommandHandler>();
+builder.Services.AddScoped<DeleteClubCommandHandler>();
+
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 // TODO 7: cấu hình Swagger — SwaggerDoc "v1" với Title = "EduHub API"
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "EduHub API", Version = "v1" });
+});
 
 var app = builder.Build();
 
