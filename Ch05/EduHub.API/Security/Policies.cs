@@ -13,5 +13,10 @@ public static class Policies
     {
         // TODO 3.4: policy AdminOnly = chỉ người có role Admin (p.RequireRole)
         // TODO 3.5: policy CanIssueQr = role Admin HOẶC có claim permission = qr.issue (p.RequireAssertion)
+        options.AddPolicy(AdminOnly, p => p.RequireRole(Roles.Admin));
+
+        options.AddPolicy(CanIssueQr, p => p.RequireAssertion(ctx =>
+            ctx.User.IsInRole(Roles.Admin) ||
+            ctx.User.HasClaim(AppClaims.Permission, AppClaims.QrIssue)));
     }
 }
