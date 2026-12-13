@@ -21,6 +21,50 @@ public class EduHubDbContext(DbContextOptions<EduHubDbContext> options) : DbCont
         //  - Registration: bảng "registrations"; Status (20, bắt buộc); khóa ngoại MemberId, EventId;
         //            UNIQUE INDEX tổ hợp (MemberId, EventId) để một thành viên chỉ đăng ký một lần
         // Gợi ý: modelBuilder.Entity<Member>(b => { b.ToTable("members"); ... });
+
+        modelBuilder.Entity<Member>(b =>
+        {
+            b.ToTable("members");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.StudentId).HasMaxLength(20).IsRequired();
+            b.Property(x => x.FullName).HasMaxLength(150).IsRequired();
+            b.Property(x => x.Email).HasMaxLength(200).IsRequired();
+            b.HasIndex(x => x.StudentId).IsUnique();
+            b.HasIndex(x => x.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<Club>(b =>
+        {
+            b.ToTable("clubs");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<Event>(b =>
+        {
+            b.ToTable("events");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(2000);
+            b.Property(x => x.Location).HasMaxLength(200);
+            b.Property(x => x.Capacity).HasDefaultValue(100);
+            b.HasOne<Club>().WithMany().HasForeignKey(x => x.ClubId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Registration>(b =>
+        {
+            b.ToTable("registrations");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            b.HasOne<Member>().WithMany().HasForeignKey(x => x.MemberId)
+                .OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<Event>().WithMany().HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(x => new { x.MemberId, x.EventId }).IsUnique();
+        });
+
     }
 
     // TODO [Nhiệm vụ 1] Seed: 3 câu lạc bộ, 2 sự kiện (một sự kiện sức chứa 2 để demo "đầy"), 3 thành viên.

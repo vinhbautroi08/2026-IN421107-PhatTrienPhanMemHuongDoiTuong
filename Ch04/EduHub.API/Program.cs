@@ -23,6 +23,9 @@ builder.Services.AddSwaggerGen();
 
 // TODO [Nhiệm vụ 1] AddDbContext<EduHubDbContext> dùng UseNpgsql với connection string "DefaultConnection"
 //  (appsettings.Development.json hoặc biến môi trường ConnectionStrings__DefaultConnection).
+builder.Services.AddDbContext<EduHubDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 
 // TODO [Nhiệm vụ 2-5] Đăng ký DI (Scoped): IUnitOfWork -> EfUnitOfWork, IClubRepository -> EfClubRepository,
 //  IEventRepository -> EfEventRepository, IRegistrationRepository -> EfRegistrationRepository,
