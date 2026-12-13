@@ -8,6 +8,7 @@ using EduHub.Infrastructure.Reports;
 using EduHub.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+using EduHub.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,9 @@ builder.Services.AddSwaggerGen();
 
 // TODO [Nhiệm vụ 6] builder.Services.AddProblemDetails();
 //                   builder.Services.AddExceptionHandler<GlobalExceptionHandler>();  (cần using EduHub.API.Middleware)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 
 // TODO [Nhiệm vụ 1] AddDbContext<EduHubDbContext> dùng UseNpgsql với connection string "DefaultConnection"
 //  (appsettings.Development.json hoặc biến môi trường ConnectionStrings__DefaultConnection).
@@ -59,6 +63,8 @@ if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelop
 // TODO [Nhiệm vụ 6] app.UseSerilogRequestLogging();  rồi  app.UseExceptionHandler();  rồi  app.UseStatusCodePages();
 //  (thứ tự này để log request thấy đúng mã trạng thái sau khi lỗi được đổi thành ProblemDetails)
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
