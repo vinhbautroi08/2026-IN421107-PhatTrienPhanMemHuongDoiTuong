@@ -48,11 +48,26 @@ builder.Services.AddDbContext<EduHubDbContext>(o =>
 // --- ASP.NET Core Identity: người dùng, vai trò, claim (lưu bằng EF Core) ---
 // TODO 3.10: builder.Services.AddIdentityCore<AppUser>(...).AddRoles<AppRole>().AddEntityFrameworkStores<EduHubDbContext>()
 //            Luật mật khẩu: tối thiểu 8 ký tự, có chữ hoa, có chữ số; email không được trùng.
+builder.Services.AddIdentityCore<AppUser>(o =>
+    {
+        o.Password.RequiredLength = 8;
+        o.Password.RequireDigit = true;
+        o.Password.RequireUppercase = true;
+        o.User.RequireUniqueEmail = true;
+    })
+    .AddRoles<AppRole>()
+    .AddEntityFrameworkStores<EduHubDbContext>();
+
+
 
 builder.Services.AddSingleton(TimeProvider.System);
 // TODO 1.7: đăng ký IPasswordHasher -> Argon2PasswordHasher (Singleton)
 // TODO 1.8: thay hasher mặc định (PBKDF2) của Identity bằng Argon2id:
 //           IPasswordHasher<AppUser> -> IdentityArgon2Hasher (Scoped, đăng ký SAU AddIdentityCore)
+builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+// Thay hasher PBKDF2 mặc định của Identity bằng Argon2id (đăng ký SAU AddIdentityCore)
+builder.Services.AddScoped<IPasswordHasher<AppUser>, IdentityArgon2Hasher>();
+
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddSingleton<IQrTokenService, QrTokenService>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
