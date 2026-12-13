@@ -36,6 +36,14 @@ var app = builder.Build();
 
 // TODO [Nhiệm vụ 1] Khi Database:AutoMigrate = true (mặc định bật ở Development):
 //  tạo scope, lấy EduHubDbContext, await db.Database.MigrateAsync(); await db.SeedAsync();
+if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<EduHubDbContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedAsync();
+}
+
 
 // TODO [Nhiệm vụ 6] app.UseSerilogRequestLogging();  rồi  app.UseExceptionHandler();  rồi  app.UseStatusCodePages();
 //  (thứ tự này để log request thấy đúng mã trạng thái sau khi lỗi được đổi thành ProblemDetails)

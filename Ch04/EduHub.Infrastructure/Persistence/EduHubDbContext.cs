@@ -69,6 +69,29 @@ public class EduHubDbContext(DbContextOptions<EduHubDbContext> options) : DbCont
 
     // TODO [Nhiệm vụ 1] Seed: 3 câu lạc bộ, 2 sự kiện (một sự kiện sức chứa 2 để demo "đầy"), 3 thành viên.
     // Chỉ seed khi bảng Clubs còn trống (chạy lại nhiều lần không bị nhân đôi).
-    public Task SeedAsync(CancellationToken ct = default)
-        => throw new NotImplementedException("TODO: seed dữ liệu mẫu");
+    public async Task SeedAsync(CancellationToken ct = default)
+    {
+        if (await Clubs.AnyAsync(ct)) return;   // chạy lại không nhân đôi
+
+        var clubs = new[]
+        {
+            Club.Create("CLB Lập trình", "Sinh hoạt lập trình, thi đấu thuật toán"),
+            Club.Create("CLB Trí tuệ nhân tạo", "Học máy, dữ liệu và ứng dụng AI"),
+            Club.Create("CLB An toàn thông tin", "CTF, bảo mật ứng dụng web"),
+        };
+        Clubs.AddRange(clubs);
+
+        Events.AddRange(
+            Event.Create("Workshop .NET 10", clubs[0].Id, DateTime.UtcNow.AddDays(14), 100,
+                "Làm quen EF Core và PostgreSQL", "Phòng B101"),
+            Event.Create("Hackathon nhỏ", clubs[1].Id, DateTime.UtcNow.AddDays(30), 2,
+                "Thi nhanh trong một buổi", "Phòng B102"));   // 2 chỗ để demo "đầy"
+
+        Members.AddRange(
+            Member.Create("SV001", "Nguyễn Văn An", "an@dthu.edu.vn"),
+            Member.Create("SV002", "Trần Thị Bình", "binh@dthu.edu.vn"),
+            Member.Create("SV003", "Lê Minh Chi", "chi@dthu.edu.vn"));
+
+        await SaveChangesAsync(ct);
+    }
 }
